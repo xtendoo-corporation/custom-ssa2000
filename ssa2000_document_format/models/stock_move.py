@@ -31,6 +31,19 @@ class StockMove(models.Model):
         "res.currency", compute="_compute_ssa_amounts"
     )
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        lines = self.env["sale.order.line"].browse(
+            [v["sale_line_id"] for v in vals_list if v.get("sale_line_id")]
+        )
+        by_id = {line.id: line for line in lines}
+        for vals in vals_list:
+            line = by_id.get(vals.get("sale_line_id"))
+            if line and (line.ssa_gross_weight or line.ssa_tare_weight):
+                vals.setdefault("ssa_gross_weight", line.ssa_gross_weight)
+                vals.setdefault("ssa_tare_weight", line.ssa_tare_weight)
+        return super().create(vals_list)
+
     @api.onchange("ssa_gross_weight", "ssa_tare_weight")
     def _onchange_ssa_weights(self):
         for move in self:

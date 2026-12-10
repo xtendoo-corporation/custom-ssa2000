@@ -15,6 +15,7 @@
         "views/account_move_views.xml",
         "views/account_move_reversal_views.xml",
         "views/product_views.xml",
+        "views/sale_order_views.xml",
         "views/stock_picking_views.xml",
         "reports/stock_picking_report_templates.xml",
         "reports/invoice_report_templates.xml",
