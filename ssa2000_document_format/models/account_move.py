@@ -14,6 +14,12 @@ class AccountMove(models.Model):
         "Al elegirla se pone el impuesto correspondiente en todas las líneas.",
     )
 
+    ssa_refund_reason = fields.Char(
+        string="Motivo de la rectificación",
+        copy=False,
+        help="Texto libre que se imprime en el PDF de la factura rectificativa.",
+    )
+
     def _ssa_canarias_picking(self):
         """Albarán de Canarias del que procede la factura (None si no es una factura de venta de Canarias)."""
         self.ensure_one()
@@ -37,7 +43,16 @@ class AccountMove(models.Model):
             line.tax_ids = others | target
 
     def _ssa_refund_reason(self):
-        """Motivo del abono sin el prefijo que añade Odoo ("Reversión de: INV/..., motivo")."""
+        """Motivo de la rectificativa: texto libre; si falta, el del asistente de reversión (campo ref)."""
         self.ensure_one()
-        ref = self.ref or ""
-        return re.sub(r"^(Reversión de|Reversal of):\s*[^,]*,\s*", "", ref)
+        if self.ssa_refund_reason:
+            return self.ssa_refund_reason
+        return re.sub(r"^(Reversión de|Reversal of):\s*[^,]*,?\s*", "", self.ref or "")
+
+    def _ssa_lots(self):
+        """Lotes de todas las líneas de la factura, sin repetir."""
+        self.ensure_one()
+        lots = []
+        for line in self.invoice_line_ids.filtered(lambda l: l.display_type == "product"):
+            lots += line._ssa_get_weights()["lots"]
+        return list(dict.fromkeys(lots))

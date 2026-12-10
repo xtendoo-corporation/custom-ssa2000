@@ -29,8 +29,25 @@
                     <span t-out="o.reversed_entry_id.name"/>
                     de fecha: <span t-out="o.reversed_entry_id.invoice_date" t-options="{'widget': 'date'}"/>
                 </div>
-                <div t-if="o.ref">El motivo de la devolución es: <span t-out="o._ssa_refund_reason()"/></div>
+                <div t-if="o._ssa_refund_reason()">El motivo de la rectificación es: <span t-out="o._ssa_refund_reason()"/></div>
             </div>
+        </xpath>
+
+        <!-- "Documento de origen" -> "Nº Albarán" y lote en lugar de la referencia -->
+        <xpath expr="//div[@name='origin']/strong" position="replace">
+            <strong>Nº Albarán</strong>
+        </xpath>
+        <xpath expr="//div[@name='reference']" position="attributes">
+            <attribute name="t-if">o._ssa_lots()</attribute>
+        </xpath>
+        <xpath expr="//div[@name='reference']/strong" position="replace">
+            <strong>Lote</strong>
+        </xpath>
+        <xpath expr="//div[@name='reference']/div" position="replace">
+            <div t-out="', '.join(o._ssa_lots())"/>
+        </xpath>
+        <xpath expr="//div[@id='informations']" position="attributes">
+            <attribute name="t-if" add="o._ssa_lots()" separator=" or "/>
         </xpath>
 
         <!-- Columnas Tn. bruto / tara / neto y unidades (solo si alguna línea las tiene) -->
