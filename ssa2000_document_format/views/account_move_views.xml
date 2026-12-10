@@ -8,7 +8,51 @@
             <field name="invoice_date" position="after">
                 <field name="ssa_withholding_base"
                        invisible="move_type not in ('in_invoice', 'in_refund')"/>
+                <field name="ssa_refund_reason"
+                       invisible="move_type != 'out_refund'"/>
             </field>
+            <!-- Ventas: "Pagar" pasa a "Cobrar" (compras mantienen "Pagar") -->
+            <xpath expr="//button[@id='account_invoice_payment_btn']" position="attributes">
+                <attribute name="invisible">(state != 'posted' or payment_state not in ('not_paid', 'partial', 'in_payment') or move_type not in ('in_invoice', 'in_refund', 'in_receipt') or invoice_has_outstanding)</attribute>
+            </xpath>
+            <xpath expr="//button[@id='account_invoice_payment_secondary_btn']" position="attributes">
+                <attribute name="invisible">(state != 'posted' or payment_state not in ('not_paid', 'partial', 'in_payment') or move_type not in ('in_invoice', 'in_refund', 'in_receipt') or not invoice_has_outstanding)</attribute>
+            </xpath>
+            <xpath expr="//button[@id='account_invoice_payment_secondary_btn']" position="after">
+                <button name="action_register_payment" id="ssa_invoice_collect_btn"
+                        type="object" class="oe_highlight"
+                        invisible="(state != 'posted' or payment_state not in ('not_paid', 'partial', 'in_payment') or move_type not in ('out_invoice', 'out_refund', 'out_receipt') or invoice_has_outstanding)"
+                        context="{'dont_redirect_to_payments': True, 'display_account_trust': True}"
+                        string="Cobrar" data-hotkey="g"
+                        groups="account.group_account_invoice"/>
+                <button name="action_register_payment" id="ssa_invoice_collect_secondary_btn"
+                        type="object"
+                        invisible="(state != 'posted' or payment_state not in ('not_paid', 'partial', 'in_payment') or move_type not in ('out_invoice', 'out_refund', 'out_receipt') or not invoice_has_outstanding)"
+                        context="{'dont_redirect_to_payments': True, 'display_account_trust': True}"
+                        string="Cobrar" data-hotkey="g"
+                        groups="account.group_account_invoice"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Asistente de pago: "Crear cobro" cuando es un cobro (inbound) -->
+    <record id="view_account_payment_register_form_ssa2000" model="ir.ui.view">
+        <field name="name">account.payment.register.form.ssa2000</field>
+        <field name="model">account.payment.register</field>
+        <field name="inherit_id" ref="account.view_account_payment_register_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="(//button[@name='action_create_payments'])[1]" position="attributes">
+                <attribute name="invisible">(total_payments_amount == 1 or payment_type == 'inbound')</attribute>
+            </xpath>
+            <xpath expr="(//button[@name='action_create_payments'])[2]" position="attributes">
+                <attribute name="invisible">(total_payments_amount != 1 or payment_type == 'inbound')</attribute>
+            </xpath>
+            <xpath expr="(//button[@name='action_create_payments'])[2]" position="after">
+                <button string="Crear cobros" name="action_create_payments" type="object" class="oe_highlight" data-hotkey="q"
+                        invisible="total_payments_amount == 1 or payment_type != 'inbound'"/>
+                <button string="Crear cobro" name="action_create_payments" type="object" class="oe_highlight" data-hotkey="q"
+                        invisible="total_payments_amount != 1 or payment_type != 'inbound'"/>
+            </xpath>
         </field>
     </record>
 </odoo>

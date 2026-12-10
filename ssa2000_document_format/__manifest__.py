@@ -14,6 +14,7 @@
         "views/res_company_views.xml",
         "views/account_move_views.xml",
         "views/res_partner_views.xml",
+        "views/account_move_reversal_views.xml",
         "views/product_views.xml",
         "views/sale_order_views.xml",
         "views/stock_picking_views.xml",
