@@ -4,6 +4,16 @@ from odoo import models
 class AccountMoveLine(models.Model):
     _inherit = "account.move.line"
 
+    def _get_computed_taxes(self):
+        """En facturas de proveedor añade la retención configurada en el contacto."""
+        taxes = super()._get_computed_taxes()
+        move = self.move_id
+        if move.move_type in ("in_invoice", "in_refund") and move.partner_id:
+            retention = move.partner_id.with_company(move.company_id).ssa_withholding_tax_id
+            if retention:
+                taxes |= retention
+        return taxes
+
     def _ssa_get_pickings(self):
         """Albaranes de salida validados que originaron esta línea de factura."""
         self.ensure_one()
