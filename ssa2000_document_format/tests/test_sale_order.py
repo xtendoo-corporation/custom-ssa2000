@@ -31,8 +31,10 @@ class TestSsaSaleOrder(TransactionCase):
 
     def test_empty_number_keeps_sequence(self):
         order = self._order()
+        name_before = order.name
         order.action_confirm()
-        self.assertFalse(order.name.startswith("VTA/"))
+        # Sin Nº de albarán la confirmación no renombra el pedido (valga cual valga el prefijo de la secuencia).
+        self.assertEqual(order.name, name_before)
 
     def test_unique_number(self):
         self._order(ssa_albaran_number="777")
