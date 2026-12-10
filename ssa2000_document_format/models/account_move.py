@@ -22,6 +22,14 @@ class AccountMove(models.Model):
         orders = self.invoice_line_ids.sale_line_ids.order_id
         return orders.picking_ids.filtered(lambda p: p.state != "cancel" and p.ssa_is_canarias)[:1]
 
+    def _ssa_apply_withholding_tax(self, target):
+        """Pone `target` como única retención en las líneas de producto."""
+        for line in self.invoice_line_ids.filtered(lambda l: l.display_type == "product"):
+            others = line.tax_ids.filtered(
+                lambda t: not (t.type_tax_use == "purchase" and t.amount_type == "percent" and t.amount < 0)
+            )
+            line.tax_ids = others | target
+
     @api.onchange("ssa_withholding_base")
     def _onchange_ssa_withholding_base(self):
         if not self.ssa_withholding_base:
@@ -32,9 +40,19 @@ class AccountMove(models.Model):
         target = tax_base if self.ssa_withholding_base == "base" else tax_base_iva
         if not target:
             return
-        for line in self.invoice_line_ids.filtered(lambda l: l.display_type == "product"):
-            others = line.tax_ids.filtered(lambda t: t._origin.id not in (tax_base | tax_base_iva).ids)
-            line.tax_ids = others | target
+        self._ssa_apply_withholding_tax(target)
+
+    @api.onchange("partner_id")
+    def _onchange_partner_ssa_withholding(self):
+        """Con la retención configurada en el proveedor, se pone sola en las líneas."""
+        for move in self:
+            if move.move_type not in ("in_invoice", "in_refund") or not move.partner_id:
+                continue
+            tax = move.partner_id.with_company(move.company_id).ssa_withholding_tax_id
+            if not tax:
+                continue
+            move.ssa_withholding_base = "base_iva" if tax.name == "2% WHI s/ base + IVA" else "base"
+            move._ssa_apply_withholding_tax(tax)
 
     def _ssa_refund_reason(self):
         """Motivo del abono sin el prefijo que añade Odoo ("Reversión de: INV/..., motivo")."""
