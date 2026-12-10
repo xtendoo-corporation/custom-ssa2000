@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Con l10n_es_edi_facturae el motivo de texto libre se oculta para compañías ES
+         (solo queda el código Facturae). Aquí se vuelve a mostrar para poder escribir
+         el motivo libre que sale en el PDF de la rectificativa. Prioridad alta para
+         aplicarse después de la vista de l10n_es_edi_facturae. -->
+    <record id="view_account_move_reversal_ssa2000" model="ir.ui.view">
+        <field name="name">account.move.reversal.form.ssa2000</field>
+        <field name="model">account.move.reversal</field>
+        <field name="inherit_id" ref="account.view_account_move_reversal"/>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='reason']" position="attributes">
+                <attribute name="invisible">0</attribute>
+                <attribute name="string">Motivo (texto libre)</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>
