@@ -1,4 +1,4 @@
-from odoo import fields, models
+from odoo import api, fields, models
 
 
 class ProductTemplate(models.Model):
@@ -14,3 +14,13 @@ class ProductTemplate(models.Model):
     )
     ssa_botanical_name = fields.Char(string="Nombre botánico")
     ssa_package_form = fields.Char(string="Forma / tipo de bulto", help="Por ejemplo: Alpaca.")
+
+    @api.model
+    def _ssa_set_invoicing_defaults(self):
+        """Productos nuevos: facturar por cantidades pedidas (ventas y compras).
+
+        Se guarda como ir.default (editable en Ajustes técnicos) y es idempotente.
+        """
+        default = self.env["ir.default"].sudo()
+        default.set("product.template", "invoice_policy", "order")
+        default.set("product.template", "purchase_method", "purchase")

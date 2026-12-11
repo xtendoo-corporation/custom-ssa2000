@@ -116,8 +116,13 @@ class StockPicking(models.Model):
             self.env["ssa.canarias.line"].create(vals)
 
     def _ssa_canarias_rows(self):
-        """Filas de datos para las plantillas del pack de Canarias."""
+        """Filas de datos para las plantillas del pack de Canarias.
+
+        Las líneas de Canarias se generan solas desde los movimientos del albarán
+        si aún no existen, sin hacer falta abrir antes "Datos Canarias".
+        """
         self.ensure_one()
+        self.sudo()._ssa_prepare_canarias_lines()
         rows = []
         for line in self.ssa_canarias_line_ids:
             move = line.move_id
