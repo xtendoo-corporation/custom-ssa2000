@@ -6,7 +6,7 @@
     "author": "Xtendoo",
     "website": "https://xtendoo.es",
     "license": "AGPL-3",
-    "depends": ["sale_stock", "account"],
+    "depends": ["sale_stock", "purchase", "account"],
     "data": [
         "security/ir.model.access.csv",
         "data/report_paperformat_data.xml",

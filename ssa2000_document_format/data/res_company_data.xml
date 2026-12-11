@@ -2,4 +2,5 @@
 <odoo>
     <function model="res.company" name="_ssa_set_default_registry_code"/>
     <function model="account.tax" name="_ssa_create_irpf_base_iva_tax"/>
+    <function model="product.template" name="_ssa_set_invoicing_defaults"/>
 </odoo>
