@@ -14,6 +14,15 @@ class AccountMove(models.Model):
         "Al elegirla se pone el impuesto correspondiente en todas las líneas.",
     )
 
+    ssa_accounting_ref = fields.Char(
+        string="Referencia contable",
+        copy=False,
+        index="btree_not_null",
+        tracking=True,
+        help="Número que se asigna a cada factura de compra para archivarla en papel "
+        "(el que se escribe en rojo junto a «contabilizado»).",
+    )
+
     ssa_refund_reason = fields.Char(
         string="Motivo de la rectificación",
         copy=False,
