@@ -14,6 +14,15 @@ class AccountMove(models.Model):
         "Al elegirla se pone el impuesto correspondiente en todas las líneas.",
     )
 
+    ssa_accounting_ref = fields.Char(
+        string="Referencia contable",
+        copy=False,
+        index="btree_not_null",
+        tracking=True,
+        help="Número que se asigna a cada factura de compra para archivarla en papel "
+        "(el que se escribe en rojo junto a «contabilizado»).",
+    )
+
     ssa_refund_reason = fields.Char(
         string="Motivo de la rectificación",
         copy=False,
@@ -27,6 +36,17 @@ class AccountMove(models.Model):
             return self.env["stock.picking"]
         orders = self.invoice_line_ids.sale_line_ids.order_id
         return orders.picking_ids.filtered(lambda p: p.state != "cancel" and p.ssa_is_canarias)[:1]
+
+    def _ssa_canarias_lines_for(self, invoice_line):
+        """Líneas de envío a Canarias (unidades, contenedor, precinto, lote, destino) del producto de la línea."""
+        self.ensure_one()
+        picking = self._ssa_canarias_picking()
+        if not picking or not invoice_line.product_id:
+            return self.env["ssa.canarias.line"]
+        rows = picking._ssa_canarias_rows()
+        return self.env["ssa.canarias.line"].union(
+            *[r["line"] for r in rows if r["product"] == invoice_line.product_id]
+        )
 
     def _ssa_apply_withholding_tax(self, target):
         """Pone `target` como única retención en las líneas de producto."""
