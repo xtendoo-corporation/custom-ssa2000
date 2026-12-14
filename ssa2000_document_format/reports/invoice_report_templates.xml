@@ -10,7 +10,7 @@
         <xpath expr="//div[@name='comment']" position="replace">
             <div class="mb-3" name="comment">
                 <!-- Factura de Canarias: sello de la empresa junto a las observaciones de la primera página -->
-                <div t-if="o._ssa_canarias_picking()" style="float: right; margin-left: 10px;">
+                <div t-if="o._ssa_canarias_picking()" style="float: right; margin-left: 10px; zoom: 0.75;">
                     <t t-set="company" t-value="o.company_id"/>
                     <t t-call="ssa2000_document_format.report_canarias_seal"/>
                 </div>
@@ -116,7 +116,7 @@
                 </t>
             </div>
             <t t-set="ssa_w" t-value="line._ssa_get_weights()"/>
-            <div t-if="ssa_w['lots']">
+            <div t-if="ssa_w['lots'] and not o._ssa_canarias_picking()">
                 Lote: <span t-out="', '.join(ssa_w['lots'])"/>
             </div>
         </xpath>
@@ -124,13 +124,19 @@
         <!-- Factura de Canarias: datos del envío bajo la línea (unidades, descripción, contenedor, precinto, lote, destino) -->
         <xpath expr="//t[@t-if='not hide_details and not hide_prices']/tr" position="after">
             <tr t-foreach="o._ssa_canarias_lines_for(line) if is_product else []" t-as="ssa_can" name="ssa_canarias_data">
-                <td colspan="99" style="padding-top: 0;">
-                    <div><strong>NÚMERO DE UNIDADES: <span t-out="ssa_can.units" t-options="{'widget': 'float', 'precision': 0}"/></strong></div>
-                    <div t-if="ssa_can.product_id.ssa_goods_description"><strong t-out="ssa_can.product_id.ssa_goods_description"/></div>
-                    <div t-if="ssa_can.container"><strong>Nº DE CONTENEDOR: <span t-out="ssa_can.container"/></strong></div>
-                    <div t-if="ssa_can.seal"><strong>Nº DE PRECINTO: <span t-out="ssa_can.seal"/></strong></div>
-                    <div t-if="ssa_can.lot"><strong>LOTE: <span t-out="ssa_can.lot"/></strong></div>
-                    <div t-if="ssa_can.destination"><strong>DESTINO: <span t-out="ssa_can.destination"/></strong></div>
+                <td colspan="99" style="padding-top: 0; font-size: 0.9em; line-height: 1.2;">
+                    <div><strong>NÚMERO DE UNIDADES: <span t-out="ssa_can.units" t-options="{'widget': 'float', 'precision': 0}"/></strong>
+                        <strong t-if="ssa_can.product_id.ssa_goods_description"> &#160;&#160; <t t-out="ssa_can.product_id.ssa_goods_description"/></strong></div>
+                    <div t-if="ssa_can.container or ssa_can.seal"><strong>
+                        <t t-if="ssa_can.container">Nº DE CONTENEDOR: <span t-out="ssa_can.container"/></t>
+                        <t t-if="ssa_can.container and ssa_can.seal"> &#160;&#160; </t>
+                        <t t-if="ssa_can.seal">Nº DE PRECINTO: <span t-out="ssa_can.seal"/></t>
+                    </strong></div>
+                    <div t-if="ssa_can.lot or ssa_can.destination"><strong>
+                        <t t-if="ssa_can.lot">LOTE: <span t-out="ssa_can.lot"/></t>
+                        <t t-if="ssa_can.lot and ssa_can.destination"> &#160;&#160; </t>
+                        <t t-if="ssa_can.destination">DESTINO: <span t-out="ssa_can.destination"/></t>
+                    </strong></div>
                 </td>
             </tr>
         </xpath>
