@@ -120,5 +120,19 @@
                 Lote: <span t-out="', '.join(ssa_w['lots'])"/>
             </div>
         </xpath>
+
+        <!-- Factura de Canarias: datos del envío bajo la línea (unidades, descripción, contenedor, precinto, lote, destino) -->
+        <xpath expr="//t[@t-if='not hide_details and not hide_prices']/tr" position="after">
+            <tr t-foreach="o._ssa_canarias_lines_for(line) if is_product else []" t-as="ssa_can" name="ssa_canarias_data">
+                <td colspan="99" style="padding-top: 0;">
+                    <div><strong>NÚMERO DE UNIDADES: <span t-out="ssa_can.units" t-options="{'widget': 'float', 'precision': 0}"/></strong></div>
+                    <div t-if="ssa_can.product_id.ssa_goods_description"><strong t-out="ssa_can.product_id.ssa_goods_description"/></div>
+                    <div t-if="ssa_can.container"><strong>Nº DE CONTENEDOR: <span t-out="ssa_can.container"/></strong></div>
+                    <div t-if="ssa_can.seal"><strong>Nº DE PRECINTO: <span t-out="ssa_can.seal"/></strong></div>
+                    <div t-if="ssa_can.lot"><strong>LOTE: <span t-out="ssa_can.lot"/></strong></div>
+                    <div t-if="ssa_can.destination"><strong>DESTINO: <span t-out="ssa_can.destination"/></strong></div>
+                </td>
+            </tr>
+        </xpath>
     </template>
 </odoo>

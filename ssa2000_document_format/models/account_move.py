@@ -37,6 +37,17 @@ class AccountMove(models.Model):
         orders = self.invoice_line_ids.sale_line_ids.order_id
         return orders.picking_ids.filtered(lambda p: p.state != "cancel" and p.ssa_is_canarias)[:1]
 
+    def _ssa_canarias_lines_for(self, invoice_line):
+        """Líneas de envío a Canarias (unidades, contenedor, precinto, lote, destino) del producto de la línea."""
+        self.ensure_one()
+        picking = self._ssa_canarias_picking()
+        if not picking or not invoice_line.product_id:
+            return self.env["ssa.canarias.line"]
+        rows = picking._ssa_canarias_rows()
+        return self.env["ssa.canarias.line"].union(
+            *[r["line"] for r in rows if r["product"] == invoice_line.product_id]
+        )
+
     def _ssa_apply_withholding_tax(self, target):
         """Pone `target` como única retención en las líneas de producto."""
         for line in self.invoice_line_ids.filtered(lambda l: l.display_type == "product"):

@@ -63,3 +63,36 @@ class TestInvoiceSale(AccountTestInvoicingCommon):
             self.env.ref("account.view_account_payment_register_form").id
         )["arch"]
         self.assertIn('string="Crear cobro"', wiz)
+
+    def test_canarias_data_on_invoice_first_page(self):
+        picking = self.env["stock.picking"].create(
+            {
+                "picking_type_id": self.env["stock.picking.type"].search([("code", "=", "outgoing")], limit=1).id,
+                "location_id": self.env.ref("stock.stock_location_stock").id,
+                "location_dest_id": self.env.ref("stock.stock_location_customers").id,
+            }
+        )
+        line = self.env["ssa.canarias.line"].create(
+            {
+                "picking_id": picking.id,
+                "product_id": self.product_a.id,
+                "units": 31,
+                "container": "TESU1600455",
+                "seal": "148185",
+                "lot": "MZ0126",
+                "destination": "LAS PALMAS",
+            }
+        )
+        self.invoice.button_draft()
+        self.invoice.action_post()
+        move_cls = type(self.invoice)
+        original = move_cls._ssa_canarias_lines_for
+        move_cls._ssa_canarias_lines_for = lambda move, invoice_line: line
+        try:
+            html = self._render(self.invoice)
+        finally:
+            move_cls._ssa_canarias_lines_for = original
+        for text in ("NÚMERO DE UNIDADES", "TESU1600455", "148185", "MZ0126", "LAS PALMAS"):
+            self.assertIn(text, html)
+        # una factura que no es de Canarias no lleva el bloque
+        self.assertNotIn("NÚMERO DE UNIDADES", self._render(self.invoice))
