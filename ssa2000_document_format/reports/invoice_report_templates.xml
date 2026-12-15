@@ -125,6 +125,7 @@
         <xpath expr="//t[@t-if='not hide_details and not hide_prices']/tr" position="after">
             <tr t-foreach="o._ssa_canarias_lines_for(line) if is_product else []" t-as="ssa_can" name="ssa_canarias_data">
                 <td colspan="99" style="padding-top: 0; font-size: 0.9em; line-height: 1.2;">
+                    <div t-if="ssa_can.product_id.ssa_stat_code"><strong>PARTIDA ESTADÍSTICA: <span t-out="ssa_can.product_id.ssa_stat_code"/></strong></div>
                     <div><strong>NÚMERO DE UNIDADES: <span t-out="ssa_can.units" t-options="{'widget': 'float', 'precision': 0}"/></strong>
                         <strong t-if="ssa_can.product_id.ssa_goods_description"> &#160;&#160; <t t-out="ssa_can.product_id.ssa_goods_description"/></strong></div>
                     <div t-if="ssa_can.container or ssa_can.seal"><strong>
