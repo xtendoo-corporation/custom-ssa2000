@@ -1,6 +1,7 @@
 import re
 
 from odoo import api, fields, models
+from odoo.exceptions import UserError
 from odoo.tools import format_date
 
 
@@ -61,6 +62,70 @@ class AccountMove(models.Model):
                 if missing
                 else False
             )
+
+    ssa_is_self_billing = fields.Boolean(
+        string="Autoliquidación",
+        compute="_compute_ssa_is_self_billing",
+        help="Factura de compra de autoliquidación (posición fiscal REAGP; el diario COMP lo usan todas las compras): no lleva el número de "
+        "factura del proveedor obligatorio.",
+    )
+
+    @api.depends("move_type", "fiscal_position_id.name")
+    def _compute_ssa_is_self_billing(self):
+        for move in self:
+            move.ssa_is_self_billing = (
+                move.move_type in ("in_invoice", "in_refund")
+                and "REAGP" in (move.fiscal_position_id.name or "").upper()
+            )
+
+    def _post(self, soft=True):
+        for move in self.filtered(
+            lambda m: m.move_type in ("in_invoice", "in_refund") and not m.ref and not m.ssa_is_self_billing
+        ):
+            raise UserError(
+                self.env._(
+                    "Indica el «Nº de factura del proveedor» antes de confirmar la factura de compra %s "
+                    "(solo las autoliquidaciones no lo necesitan).",
+                    move.display_name,
+                )
+            )
+        return super()._post(soft=soft)
+
+    def _ssa_payment_info(self):
+        """Forma(s) y fecha de pago reales de la factura (lista vacía si no hay ningún pago registrado)."""
+        self.ensure_one()
+        payments = self._get_reconciled_payments().filtered(lambda p: p.state not in ("draft", "canceled", "rejected"))
+        info = []
+        for payment in payments.sorted(lambda p: (p.date, p.id)):
+            label = payment._ssa_payment_method_label()
+            detail = ""
+            if payment.promissory_note:
+                parts = []
+                if payment.ssa_promissory_number:
+                    parts.append(self.env._("nº %s", payment.ssa_promissory_number))
+                if payment.date_due:
+                    parts.append(
+                        self.env._(
+                            "vencimiento %s", format_date(self.env, payment.date_due, lang_code="es_ES")
+                        )
+                    )
+                detail = ", ".join(parts)
+            info.append({"method": label, "detail": detail, "date": payment.date, "payment": payment})
+        return info
+
+    def _ssa_payment_text(self):
+        """Texto del pie: «Forma de pago: Pagaré nº 27.001, vencimiento 20/12/2026 · Pagada el 15/12/2026»."""
+        self.ensure_one()
+        info = self._ssa_payment_info()
+        if not info:
+            return ""
+        chunks = [f"{i['method']} {i['detail']}".strip() for i in info]
+        text = " + ".join(chunks)
+        if self.payment_state in ("paid", "in_payment"):
+            text += " · " + self.env._(
+                "Pagada el %s", format_date(self.env, max(i["date"] for i in info), lang_code="es_ES")
+            )
+        return text
 
     def _ssa_canarias_picking(self):
         """Albarán de Canarias del que procede la factura (None si no es una factura de venta de Canarias)."""

@@ -111,7 +111,9 @@
                 <t t-if="o and o._name == 'account.move' and o.move_type in ('out_invoice', 'out_refund')
                          and (o.partner_bank_id or company.partner_id.bank_ids)">
                     <t t-set="ssa_bank" t-value="o.partner_bank_id or company.partner_id.bank_ids[:1]"/>
-                    <p><strong>** Forma de pago:</strong> Transferencia a cuenta
+                    <t t-set="ssa_pay_text" t-value="o._ssa_payment_text()"/>
+                    <p t-if="ssa_pay_text"><strong>** Forma de pago:</strong> <span t-out="ssa_pay_text"/></p>
+                    <p t-else=""><strong>** Forma de pago:</strong> Transferencia a cuenta
                         <span t-out="ssa_bank.bank_id.name"/> <span t-out="ssa_bank.acc_number"/></p>
                 </t>
                 <div t-field="company.report_footer"/>
