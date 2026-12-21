@@ -15,16 +15,25 @@ class AccountPayment(models.Model):
     _inherit = "account.payment"
 
     def _ssa_payment_method_label(self):
-        """Forma de pago real: Pagaré / Efectivo / Transferencia (u otro diario, p. ej. Talón o Visa)."""
+        """Método de pago real (nunca el nombre del banco del diario).
+
+        El método de pago de Odoo es siempre «Pago manual», así que se deduce:
+        pagaré (marca del pago) → «Pagaré»; diario de Visa → «Tarjeta Visa»; diario de
+        talones → «Talón»; diario de caja → «Efectivo»; diario de banco → «Transferencia».
+        Respaldo: cualquier otro tipo de diario (general, etc.) → «Transferencia».
+        """
         self.ensure_one()
         if self.promissory_note:
             return self.env._("Pagaré")
         journal = self.journal_id
+        text = f"{journal.name or ''} {journal.code or ''}".lower()
+        if "visa" in text:
+            return self.env._("Tarjeta Visa")
+        if "talon" in text or "talón" in text:
+            return self.env._("Talón")
         if journal.type == "cash":
             return self.env._("Efectivo")
-        if "transf" in (journal.name or "").lower():
-            return self.env._("Transferencia")
-        return journal.name or self.env._("Transferencia")
+        return self.env._("Transferencia")
 
 
 class AccountPaymentRegister(models.TransientModel):
