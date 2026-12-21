@@ -1,12 +1,12 @@
 {
     "name": "SSA2000 - Document Format",
-    "version": "19.0.1.0.1",
+    "version": "19.0.1.0.2",
     "category": "Extra Tools",
     "summary": "Formato de albarán y factura para Sevillana de Servicios Agrícolas 2000",
     "author": "Xtendoo",
     "website": "https://xtendoo.es",
     "license": "AGPL-3",
-    "depends": ["sale_stock", "purchase", "account"],
+    "depends": ["sale_stock", "purchase", "account", "account_payment_promissory_note"],
     "data": [
         "security/ir.model.access.csv",
         "data/report_paperformat_data.xml",

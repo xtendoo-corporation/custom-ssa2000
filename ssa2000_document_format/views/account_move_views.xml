@@ -42,6 +42,17 @@
                     </field>
                 </page>
             </xpath>
+            <!-- Compras: «Bill Reference» pasa a «Nº de factura del proveedor» y es obligatorio (salvo autoliquidación) -->
+            <xpath expr="//label[@for='ref'][1]" position="attributes">
+                <attribute name="string">Nº de factura del proveedor</attribute>
+            </xpath>
+            <xpath expr="(//field[@name='ref'][@nolabel='1'])[1]" position="attributes">
+                <attribute name="required">move_type in ('in_invoice', 'in_refund') and not ssa_is_self_billing</attribute>
+                <attribute name="placeholder">Nº que figura en la factura del proveedor</attribute>
+            </xpath>
+            <field name="invoice_date" position="before">
+                <field name="ssa_is_self_billing" invisible="1"/>
+            </field>
             <!-- Ventas: "Pagar" pasa a "Cobrar" (compras mantienen "Pagar") -->
             <xpath expr="//button[@id='account_invoice_payment_btn']" position="attributes">
                 <attribute name="invisible">(state != 'posted' or payment_state not in ('not_paid', 'partial', 'in_payment') or move_type not in ('in_invoice', 'in_refund', 'in_receipt') or invoice_has_outstanding)</attribute>
@@ -85,6 +96,30 @@
         <field name="arch" type="xml">
             <field name="name" position="after">
                 <field name="ssa_accounting_ref"/>
+            </field>
+        </field>
+    </record>
+
+    <!-- Nº de pagaré: en el pago y en el asistente (solo si es pagaré; independiente del Memo) -->
+    <record id="view_account_payment_form_ssa2000" model="ir.ui.view">
+        <field name="name">account.payment.form.ssa2000</field>
+        <field name="model">account.payment</field>
+        <field name="inherit_id" ref="account.view_account_payment_form"/>
+        <field name="arch" type="xml">
+            <field name="date_due" position="after">
+                <field name="ssa_promissory_number" invisible="not promissory_note"
+                       readonly="state != 'draft'"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_account_payment_register_promissory_ssa2000" model="ir.ui.view">
+        <field name="name">account.payment.register.promissory.ssa2000</field>
+        <field name="model">account.payment.register</field>
+        <field name="inherit_id" ref="account_payment_promissory_note.view_account_payment_form_multi"/>
+        <field name="arch" type="xml">
+            <field name="date_due" position="after">
+                <field name="ssa_promissory_number" invisible="not promissory_note"/>
             </field>
         </field>
     </record>

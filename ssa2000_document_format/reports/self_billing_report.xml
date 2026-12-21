@@ -59,6 +59,10 @@
                                 <strong>Fecha</strong>
                                 <div t-field="o.invoice_date"/>
                             </div>
+                            <div class="col-4" t-if="o.ref and not o.ssa_is_self_billing">
+                                <strong>Nº de factura del proveedor</strong>
+                                <div t-out="o.ref"/>
+                            </div>
                         </div>
                         <table class="table table-sm o_main_table" name="ssa_self_billing_table">
                             <thead>
@@ -119,7 +123,11 @@
                                 </table>
                             </div>
                         </div>
-                        <p t-if="o.invoice_payment_term_id or o.payment_reference">
+                        <p t-if="o._ssa_payment_text()">
+                            <strong>Forma de pago:</strong>
+                            <span t-out="o._ssa_payment_text()"/>
+                        </p>
+                        <p t-elif="o.invoice_payment_term_id or o.payment_reference">
                             <strong>Forma de pago:</strong>
                             <span t-out="o.payment_reference or o.invoice_payment_term_id.name"/>
                         </p>
