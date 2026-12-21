@@ -65,10 +65,10 @@ class StockPicking(models.Model):
         readonly=False,
     )
 
-    @api.depends("partner_id.state_id")
+    @api.depends("partner_id.state_id", "partner_id.zip", "partner_id.country_id")
     def _compute_ssa_is_canarias(self):
         for picking in self:
-            picking.ssa_is_canarias = picking.partner_id.state_id.code in ("GC", "TF")
+            picking.ssa_is_canarias = bool(picking.partner_id) and picking.partner_id._ssa_is_canarias_address()
 
     @api.depends("sale_id.invoice_ids.name", "sale_id.invoice_ids.state", "sale_id.invoice_ids.invoice_date")
     def _compute_ssa_invoice(self):
@@ -88,6 +88,10 @@ class StockPicking(models.Model):
         self.ensure_one()
         groups = re.findall(r"\d+", self.ssa_invoice_number or "")
         return str(int(groups[-1])) if groups else ""
+
+    def _ssa_canarias_invoice_number(self):
+        self.ensure_one()
+        return self.ssa_invoice_number
 
     def _ssa_canarias_date_text(self):
         self.ensure_one()
