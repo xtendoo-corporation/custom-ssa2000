@@ -33,6 +33,21 @@
             </div>
         </xpath>
 
+        <!-- Factura de compra normal: nº de factura del proveedor y forma/fecha de pago -->
+        <xpath expr="//div[@name='reference']" position="after">
+            <div class="col" t-if="o.ref and o.move_type in ('in_invoice', 'in_refund')" name="ssa_vendor_ref">
+                <strong>Nº de factura del proveedor</strong>
+                <div t-out="o.ref"/>
+            </div>
+            <div class="col" t-if="o.move_type in ('in_invoice', 'in_refund') and o._ssa_payment_text()" name="ssa_vendor_payment">
+                <strong>Forma de pago</strong>
+                <div t-out="o._ssa_payment_text()"/>
+            </div>
+        </xpath>
+        <xpath expr="//div[@id='informations']" position="attributes">
+            <attribute name="t-if" add="(o.move_type in ('in_invoice', 'in_refund') and o._ssa_payment_text())" separator=" or "/>
+        </xpath>
+
         <!-- "Documento de origen" -> "Nº Albarán" y lote en lugar de la referencia -->
         <xpath expr="//div[@name='origin']/strong" position="replace">
             <strong>Nº Albarán</strong>
