@@ -26,3 +26,31 @@ class AccountTax(models.Model):
             )
             if source:
                 source.copy({"name": name, "amount": -2.24})
+
+    @api.model
+    def _ssa_map_reagp_vat_to_agri(self):
+        """Las posiciones fiscales REAGP aplican también el IVA 12 % agrario a los demás IVA de compra.
+
+        Hasta ahora solo mapeaban 0 %/2 %/4 % G al «12% agri». Una línea sin producto toma el IVA por defecto
+        (21 % G) y la posición fiscal lo cambiaba solo por la retención, perdiendo el IVA agrario.
+        Se añaden como impuestos originales del «12% agri» los mismos que ya mapean a la retención en cada
+        posición fiscal REAGP. Idempotente.
+        """
+        for company in self.env["res.company"].search([]):
+            taxes = self.with_company(company).with_context(active_test=False)
+            agri = taxes.search(
+                [("name", "=", "12% agri"), ("type_tax_use", "=", "purchase"), ("company_id", "=", company.id)]
+            )
+            for tax in agri:
+                for position in tax.fiscal_position_ids:
+                    withholdings = taxes.search(
+                        [
+                            ("type_tax_use", "=", "purchase"),
+                            ("amount", "<", 0),
+                            ("fiscal_position_ids", "in", position.id),
+                            ("company_id", "=", company.id),
+                        ]
+                    )
+                    missing = withholdings.original_tax_ids - tax.original_tax_ids
+                    if missing:
+                        tax.original_tax_ids = [(4, t.id) for t in missing]
