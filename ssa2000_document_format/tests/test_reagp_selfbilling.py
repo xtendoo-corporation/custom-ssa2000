@@ -108,8 +108,11 @@ class TestReagpSelfBilling(TransactionCase):
         all_reports = Report.browse([r.id for r in std] + [auto.id])
         valid_bill = all_reports.get_valid_action_reports("account.move", bill.ids)
         self.assertIn(auto.id, valid_bill)
+        # Factura normal (Invoice PDF) y Autofactura conviven; los redundantes se ocultan
+        self.assertIn(self.env.ref("account.account_invoices").id, valid_bill)
         for r in std:
-            self.assertNotIn(r.id, valid_bill)
+            if r.id != self.env.ref("account.account_invoices").id:
+                self.assertNotIn(r.id, valid_bill)
         valid_sale = all_reports.get_valid_action_reports("account.move", sale.ids)
         self.assertNotIn(auto.id, valid_sale)
         self.assertIn(self.env.ref("account.account_invoices").id, valid_sale)

@@ -124,3 +124,25 @@ class TestPaymentFooterRef(TransactionCase):
         self.assertIn("21ftd833", html)
         self.assertIn("Efectivo", html)
         self.assertIn("Pagada el", html)
+
+    def test_standard_purchase_invoice_prints_ref_and_payment(self):
+        bill = self._invoice("in_invoice", ref="21ftd833")
+        bill.action_post()
+        self._pay(bill, self.cash_j)
+        html = self.env["ir.actions.report"]._render_qweb_html("account.report_invoice", bill.ids)[0].decode()
+        self.assertIn("Nº de factura del proveedor", html)
+        self.assertIn("21ftd833", html)
+        self.assertIn("Efectivo", html)
+        self.assertIn("Pagada el", html)
+        # La factura normal conserva su cabecera; la Autofactura no
+        self.assertIn("company_address", html)
+        auto = self.env["ir.actions.report"]._render_qweb_html(
+            "ssa2000_document_format.report_self_billing_document", bill.ids
+        )[0].decode()
+        self.assertNotIn("company_address", auto)
+
+    def test_standard_purchase_invoice_without_ref_or_payment(self):
+        bill = self._invoice("in_invoice", ref="X-1")
+        bill.action_post()
+        html = self.env["ir.actions.report"]._render_qweb_html("account.report_invoice", bill.ids)[0].decode()
+        self.assertNotIn("Forma de pago", html)

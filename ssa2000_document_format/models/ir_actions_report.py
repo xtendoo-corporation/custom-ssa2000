@@ -34,18 +34,19 @@ class IrActionsReport(models.Model):
         return collected
 
     _SSA_PURCHASE_MOVE_TYPES = ("in_invoice", "in_refund", "in_receipt")
+    # «Invoice PDF» (account.account_invoices) se mantiene: es la factura normal de compra
     _SSA_PURCHASE_HIDDEN_REPORTS = (
-        "account.account_invoices",
         "account.account_invoices_without_payment",
         "account.action_account_original_vendor_bill",
     )
 
     def get_valid_action_reports(self, model, record_ids):
-        """En facturas de compra el menú Imprimir solo ofrece «Autofactura».
+        """En facturas de compra el menú Imprimir ofrece «Autofactura» y la factura normal.
 
-        Los informes estándar (Invoice PDF, PDF without Payment, Original Bills) se ocultan cuando todos los
-        registros seleccionados son de compra; «Autofactura» solo aparece si hay alguna de compra.
-        Las facturas de venta no cambian.
+        «Autofactura» es para autoliquidaciones (posición REAGP) y proveedores agricultores; la factura normal
+        («Invoice PDF»), para el resto de proveedores. Los redundantes (PDF without Payment, Original Bills)
+        se ocultan cuando todos los registros seleccionados son de compra; «Autofactura» solo aparece si hay
+        alguna de compra. Las facturas de venta no cambian.
         """
         valid = super().get_valid_action_reports(model, record_ids)
         if model != "account.move" or not record_ids:
