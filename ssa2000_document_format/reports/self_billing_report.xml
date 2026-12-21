@@ -9,6 +9,8 @@
         <field name="print_report_name">'Autofactura - %s' % (object.name or 'Borrador')</field>
         <field name="binding_model_id" ref="account.model_account_move"/>
         <field name="binding_type">report</field>
+        <!-- Solo compras: en ventas no tiene sentido -->
+        <field name="domain">[('move_type', 'in', ('in_invoice', 'in_refund'))]</field>
         <field name="paperformat_id" ref="ssa2000_document_format.paperformat_self_billing_ssa2000"/>
     </record>
 
