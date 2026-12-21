@@ -13,17 +13,22 @@ class IrActionsReport(models.Model):
         if report.model != "account.move" or report.report_name.startswith("ssa2000_document_format."):
             return collected
         annexes_report = self.env.ref("ssa2000_document_format.action_report_canarias_annexes_ssa2000")
+        annexes_move_report = self.env.ref("ssa2000_document_format.action_report_canarias_annexes_move_ssa2000")
         for move in self.env["account.move"].browse(list(collected)):
             values = collected[move.id]
             # Si el PDF viene de un adjunto guardado ya lleva los anexos
             if not values.get("stream") or (values.get("attachment") and report.attachment_use):
                 continue
             picking = move._ssa_canarias_picking()
-            if not picking:
+            if picking:
+                annexes, record = annexes_report, picking
+            elif move._ssa_canarias_direct():
+                annexes, record = annexes_move_report, move
+            else:
                 continue
             # Las páginas de Canarias van con su propio formato (márgenes de 12 mm), no con el de la factura
-            annexes_pdf, _fmt = annexes_report.with_context(report_pdf_no_attachment=True)._render_qweb_pdf(
-                annexes_report, picking.ids
+            annexes_pdf, _fmt = annexes.with_context(report_pdf_no_attachment=True)._render_qweb_pdf(
+                annexes, record.ids
             )
             values["stream"] = io.BytesIO(merge_pdf([values["stream"].getvalue(), annexes_pdf]))
         return collected

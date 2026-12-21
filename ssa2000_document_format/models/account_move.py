@@ -1,6 +1,7 @@
 import re
 
 from odoo import api, fields, models
+from odoo.tools import format_date
 
 
 class AccountMove(models.Model):
@@ -29,6 +30,38 @@ class AccountMove(models.Model):
         help="Texto libre que se imprime en el PDF de la factura rectificativa.",
     )
 
+    ssa_is_canarias = fields.Boolean(
+        string="Destino Canarias",
+        compute="_compute_ssa_is_canarias",
+        store=True,
+        readonly=False,
+        help="Se marca solo si el cliente o la dirección de entrega es de Canarias (Las Palmas, Santa Cruz de "
+        "Tenerife o CP 35xxx/38xxx); se puede cambiar a mano. En una factura sin pedido ni albarán de Canarias "
+        "activa la pestaña «Datos Canarias» y las 4 páginas del PDF.",
+    )
+    ssa_canarias_line_ids = fields.One2many(
+        "ssa.canarias.line", "invoice_id", string="Datos de envío a Canarias", copy=False
+    )
+    ssa_canarias_warning = fields.Char(compute="_compute_ssa_canarias_warning")
+
+    @api.depends("move_type", "partner_id.state_id", "partner_id.zip", "partner_id.country_id",
+                 "partner_shipping_id.state_id", "partner_shipping_id.zip", "partner_shipping_id.country_id")
+    def _compute_ssa_is_canarias(self):
+        for move in self:
+            move.ssa_is_canarias = move.move_type == "out_invoice" and any(
+                p._ssa_is_canarias_address() for p in (move.partner_shipping_id | move.partner_id)
+            )
+
+    @api.depends("ssa_canarias_line_ids.product_id.ssa_stat_code")
+    def _compute_ssa_canarias_warning(self):
+        for move in self:
+            missing = move.ssa_canarias_line_ids.product_id.filtered(lambda p: not p.ssa_stat_code)
+            move.ssa_canarias_warning = (
+                self.env._("Falta la partida estadística en el producto: %s", ", ".join(missing.mapped("display_name")))
+                if missing
+                else False
+            )
+
     def _ssa_canarias_picking(self):
         """Albarán de Canarias del que procede la factura (None si no es una factura de venta de Canarias)."""
         self.ensure_one()
@@ -37,16 +70,109 @@ class AccountMove(models.Model):
         orders = self.invoice_line_ids.sale_line_ids.order_id
         return orders.picking_ids.filtered(lambda p: p.state != "cancel" and p.ssa_is_canarias)[:1]
 
+    def _ssa_canarias_direct(self):
+        """Factura de Canarias sin albarán de Canarias: los datos se rellenan en la propia factura."""
+        self.ensure_one()
+        return self.move_type == "out_invoice" and self.ssa_is_canarias and not self._ssa_canarias_picking()
+
+    def _ssa_is_canarias_invoice(self):
+        self.ensure_one()
+        return bool(self._ssa_canarias_picking()) or self._ssa_canarias_direct()
+
+    def _ssa_prepare_canarias_lines(self):
+        """Una fila de datos de Canarias por línea de producto que aún no la tenga (unidades y kg por defecto)."""
+        self.ensure_one()
+        existing = self.ssa_canarias_line_ids.invoice_line_id
+        kg = self.env.ref("uom.product_uom_kgm", raise_if_not_found=False)
+        vals = []
+        for line in self.invoice_line_ids.filtered(lambda l: l.display_type == "product" and l.product_id):
+            if line in existing:
+                row = self.ssa_canarias_line_ids.filtered(lambda r: r.invoice_line_id == line)[:1]
+                if row.product_id != line.product_id:
+                    row.product_id = line.product_id
+                continue
+            uom = line.product_uom_id
+            net_kg = 0.0
+            if kg and uom and uom._has_common_reference(kg):
+                net_kg = uom._compute_quantity(line.quantity, kg, raise_if_failure=False)
+            vals.append(
+                {
+                    "invoice_id": self.id,
+                    "invoice_line_id": line.id,
+                    "product_id": line.product_id.id,
+                    "units": line.quantity if not net_kg else 0.0,
+                    "net_kg": net_kg,
+                    "sequence": line.sequence,
+                }
+            )
+        if vals:
+            self.env["ssa.canarias.line"].with_context(ssa_canarias_force=True).create(vals)
+
+    def action_ssa_prepare_canarias(self):
+        for move in self:
+            move._ssa_prepare_canarias_lines()
+        return True
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        moves = super().create(vals_list)
+        moves._ssa_sync_canarias_lines()
+        return moves
+
+    def write(self, vals):
+        res = super().write(vals)
+        if {"invoice_line_ids", "ssa_is_canarias", "partner_id", "partner_shipping_id"} & vals.keys():
+            self._ssa_sync_canarias_lines()
+        return res
+
+    def _ssa_sync_canarias_lines(self):
+        """En borrador, las facturas de Canarias directas tienen su fila de datos por cada línea de producto."""
+        for move in self.filtered(lambda m: m.state == "draft" and m._ssa_canarias_direct()):
+            move._ssa_prepare_canarias_lines()
+
+    def _ssa_canarias_rows(self):
+        """Filas de datos para las páginas de anexos (mismo formato que en el albarán)."""
+        self.ensure_one()
+        if self.state == "draft":
+            self._ssa_prepare_canarias_lines()
+        else:
+            self.sudo()._ssa_prepare_canarias_lines()
+        return [{"line": l, "product": l.product_id} for l in self.ssa_canarias_line_ids]
+
+    def _ssa_canarias_invoice_number(self):
+        self.ensure_one()
+        return self.name
+
+    def _ssa_canarias_reference(self):
+        """Nº de referencia del Anexo IV: la parte final numérica del número de factura (26.385 -> 385)."""
+        self.ensure_one()
+        groups = re.findall(r"\d+", self.name or "")
+        return str(int(groups[-1])) if groups else ""
+
+    def _ssa_canarias_date_text(self):
+        self.ensure_one()
+        date = self.invoice_date or fields.Date.context_today(self)
+        return format_date(self.env, date, lang_code="es_ES", date_format="d 'de' MMMM 'de' y")
+
+    @api.model
+    def _ssa_escudo_data_uri(self):
+        return self.env["stock.picking"]._ssa_escudo_data_uri()
+
     def _ssa_canarias_lines_for(self, invoice_line):
         """Líneas de envío a Canarias (unidades, contenedor, precinto, lote, destino) del producto de la línea."""
         self.ensure_one()
-        picking = self._ssa_canarias_picking()
-        if not picking or not invoice_line.product_id:
+        if not invoice_line.product_id:
             return self.env["ssa.canarias.line"]
-        rows = picking._ssa_canarias_rows()
-        return self.env["ssa.canarias.line"].union(
-            *[r["line"] for r in rows if r["product"] == invoice_line.product_id]
-        )
+        picking = self._ssa_canarias_picking()
+        if picking:
+            rows = picking._ssa_canarias_rows()
+            return self.env["ssa.canarias.line"].union(
+                *[r["line"] for r in rows if r["product"] == invoice_line.product_id]
+            )
+        if self._ssa_canarias_direct():
+            self._ssa_canarias_rows()
+            return self.ssa_canarias_line_ids.filtered(lambda l: l.invoice_line_id == invoice_line)
+        return self.env["ssa.canarias.line"]
 
     def _ssa_apply_withholding_tax(self, target):
         """Pone `target` como única retención en las líneas de producto."""

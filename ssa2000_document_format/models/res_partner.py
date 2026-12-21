@@ -105,3 +105,14 @@ class ResPartner(models.Model):
         """Quita la línea de retención del HTML de las notas (el resto se conserva tal cual)."""
         new = re.sub(r"(\r?\n)?[ \t]*" + _ORIGIN_LINE_RE.pattern, "", comment or "", flags=re.IGNORECASE)
         return new
+
+    def _ssa_is_canarias_address(self):
+        """Dirección de Canarias: provincia Las Palmas / Santa Cruz de Tenerife o, sin provincia, CP 35xxx / 38xxx.
+
+        l10n_es_toponyms rellena la provincia a partir del CP, pero hay contactos con CP y sin provincia.
+        """
+        self.ensure_one()
+        if self.state_id:
+            return self.state_id.code in ("GC", "TF") and self.state_id.country_id.code == "ES"
+        in_spain = not self.country_id or self.country_id.code == "ES"
+        return in_spain and bool(re.match(r"^(35|38)\d{3}$", (self.zip or "").strip()))

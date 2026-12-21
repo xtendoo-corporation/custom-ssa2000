@@ -10,7 +10,7 @@
         <xpath expr="//div[@name='comment']" position="replace">
             <div class="mb-3" name="comment">
                 <!-- Factura de Canarias: sello de la empresa junto a las observaciones de la primera página -->
-                <div t-if="o._ssa_canarias_picking()" style="float: right; margin-left: 10px; zoom: 0.75;">
+                <div t-if="o._ssa_is_canarias_invoice()" style="float: right; margin-left: 10px; zoom: 0.75;">
                     <t t-set="company" t-value="o.company_id"/>
                     <t t-call="ssa2000_document_format.report_canarias_seal"/>
                 </div>
@@ -116,7 +116,7 @@
                 </t>
             </div>
             <t t-set="ssa_w" t-value="line._ssa_get_weights()"/>
-            <div t-if="ssa_w['lots'] and not o._ssa_canarias_picking()">
+            <div t-if="ssa_w['lots'] and not o._ssa_is_canarias_invoice()">
                 Lote: <span t-out="', '.join(ssa_w['lots'])"/>
             </div>
         </xpath>
