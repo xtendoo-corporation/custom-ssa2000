@@ -252,8 +252,10 @@ class AccountMove(models.Model):
         if not self.ssa_withholding_base:
             return
         domain = [("type_tax_use", "=", "purchase"), ("company_id", "=", self.company_id.id)]
-        tax_base = self.env["account.tax"].search(domain + [("name", "=", "2% WHI")], limit=1)
-        tax_base_iva = self.env["account.tax"].search(domain + [("name", "=", "2% WHI s/ base + IVA")], limit=1)
+        # Los impuestos se localizan por su nombre original: la traducción puede ser distinta.
+        Tax = self.env["account.tax"].with_context(lang="en_US")
+        tax_base = Tax.search(domain + [("name", "=", "2% WHI")], limit=1)
+        tax_base_iva = Tax.search(domain + [("name", "=", "2% WHI s/ base + IVA")], limit=1)
         target = tax_base if self.ssa_withholding_base == "base" else tax_base_iva
         if not target:
             return
@@ -268,7 +270,7 @@ class AccountMove(models.Model):
             tax = move.partner_id.with_company(move.company_id).ssa_withholding_tax_id
             if not tax:
                 continue
-            move.ssa_withholding_base = "base_iva" if tax.name == "2% WHI s/ base + IVA" else "base"
+            move.ssa_withholding_base = "base_iva" if tax.with_context(lang="en_US").name == "2% WHI s/ base + IVA" else "base"
             move._ssa_apply_withholding_tax(tax)
 
     def _ssa_refund_reason(self):

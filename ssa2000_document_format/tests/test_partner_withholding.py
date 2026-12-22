@@ -93,3 +93,28 @@ class TestPartnerWithholding(TransactionCase):
         # Una línea nueva sin impuestos explícitos también la recibe
         line = self.env["account.move.line"].new({"move_id": bill.id, "display_type": "product"})
         self.assertIn(self.tax15, line._get_computed_taxes())
+
+    def test_onchanges_with_translated_tax_names(self):
+        """Con el usuario en es_ES y los impuestos traducidos, la retención se sigue eligiendo bien."""
+        self.env["res.lang"]._activate_lang("es_ES")
+        self.tax2.with_context(lang="es_ES").name = "2% Ret IRPF"
+        self.tax2_iva.with_context(lang="es_ES").name = "2% Ret IRPF s/ base + IVA"
+        env = self.env(context=dict(self.env.context, lang="es_ES"))
+        partner = env["res.partner"].create({"name": "Agricultor es_ES"})
+        for tax, kind in ((self.tax2_iva, "base_iva"), (self.tax2, "base")):
+            partner.with_company(self.company).ssa_withholding_tax_id = tax
+            move = env["account.move"].new(
+                {
+                    "move_type": "in_invoice",
+                    "partner_id": partner.id,
+                    "company_id": self.company.id,
+                    "invoice_line_ids": [(0, 0, {"name": "Maíz", "quantity": 1, "price_unit": 100})],
+                }
+            )
+            move._onchange_partner_ssa_withholding()
+            self.assertEqual(move.ssa_withholding_base, kind)
+            self.assertEqual(move.invoice_line_ids.tax_ids._origin.filtered(lambda t: t.amount < 0), tax)
+        for kind, tax in (("base_iva", self.tax2_iva), ("base", self.tax2)):
+            move.ssa_withholding_base = kind
+            move._onchange_ssa_withholding_base()
+            self.assertEqual(move.invoice_line_ids.tax_ids._origin.filtered(lambda t: t.amount < 0), tax)
