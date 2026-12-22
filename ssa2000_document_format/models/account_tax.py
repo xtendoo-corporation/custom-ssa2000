@@ -13,7 +13,7 @@ class AccountTax(models.Model):
         """
         name = "2% WHI s/ base + IVA"
         for company in self.env["res.company"].search([]):
-            taxes = self.with_company(company).with_context(active_test=False)
+            taxes = self.with_company(company).with_context(active_test=False, lang="en_US")
             if taxes.search([("name", "=", name), ("company_id", "=", company.id)]):
                 continue
             source = taxes.search(

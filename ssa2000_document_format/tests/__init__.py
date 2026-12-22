@@ -5,3 +5,4 @@ from . import test_accounting_ref
 from . import test_canarias_direct
 from . import test_reagp_selfbilling
 from . import test_payment_footer_ref
+from . import test_print_menu

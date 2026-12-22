@@ -83,6 +83,19 @@ class TestPaymentFooterRef(TransactionCase):
         self._pay(inv2, self.cash_j)
         self.assertIn("Efectivo", self._footer(inv2))
 
+    def test_footer_shows_method_not_bank_name(self):
+        """Un diario llamado «Santander» no debe salir como forma de pago: es el banco, no el método."""
+        santander = self.env["account.journal"].create({"name": "Santander", "type": "bank", "code": "STDT"})
+        visa = self.env["account.journal"].create({"name": "Visa Santander", "type": "bank", "code": "VSNT"})
+        talon = self.env["account.journal"].create({"name": "Talones", "type": "cash", "code": "TALT"})
+        for journal, expected in ((santander, "Transferencia"), (visa, "Tarjeta Visa"), (talon, "Talón")):
+            inv = self._invoice()
+            inv.action_post()
+            self._pay(inv, journal)
+            text = self._footer(inv)
+            self.assertIn(expected, text)
+            self.assertNotIn("Santander", text)
+
     def test_footer_rendered_in_invoice_pdf(self):
         inv = self._invoice()
         inv.action_post()
